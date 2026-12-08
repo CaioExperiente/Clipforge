@@ -1,0 +1,13 @@
+services:
+  clipforge:
+    build: .
+    ports:
+      - "${PORT:-8000}:8000"
+    env_file: .env
+    environment:
+      DATA_DIR: /data
+    volumes:
+      - clipforge-data:/data
+    restart: unless-stopped
+volumes:
+  clipforge-data:

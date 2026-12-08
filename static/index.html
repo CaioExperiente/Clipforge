@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClipForge — clipes virais com IA</title>
+<style>
+  :root {
+    --bg:#0b0b0d; --panel:#141417; --panel2:#1b1b20; --line:#2a2a31; --text:#f2f2f4; --muted:#9a9aa6;
+    --accent:#ff6a1a; --accent2:#ff8a4d; --ok:#3ddc84; --err:#ff5a5f;
+    color-scheme: dark;
+  }
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) { --bg:#f6f6f8; --panel:#fff; --panel2:#f0f0f3; --line:#dcdce2; --text:#16161a; --muted:#6b6b78; color-scheme: light; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+  .wrap { max-width:1100px; margin:0 auto; padding:32px 20px 80px; }
+  header { display:flex; align-items:center; justify-content:space-between; margin-bottom:28px; }
+  .logo { font-weight:800; font-size:22px; letter-spacing:-.02em; }
+  .logo b { color:var(--accent); }
+  .badge { font-size:12px; color:var(--muted); border:1px solid var(--line); padding:4px 10px; border-radius:99px; }
+  .badge.warn { color:var(--err); border-color:var(--err); }
+  h1 { font-size:34px; line-height:1.15; margin:0 0 8px; letter-spacing:-.03em; }
+  .sub { color:var(--muted); margin:0 0 24px; max-width:640px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:20px; }
+  .tabs { display:inline-flex; background:var(--panel2); border-radius:10px; padding:3px; margin-bottom:14px; }
+  .tabs button { background:none; border:0; color:var(--muted); padding:7px 16px; border-radius:8px; cursor:pointer; font:inherit; }
+  .tabs button.on { background:var(--accent); color:#fff; }
+  input[type=text], select { width:100%; background:var(--panel2); border:1px solid var(--line); color:var(--text); border-radius:10px; padding:11px 12px; font:inherit; }
+  input[type=text]:focus, select:focus { outline:2px solid var(--accent); outline-offset:-1px; }
+  .drop { border:2px dashed var(--line); border-radius:12px; padding:26px; text-align:center; color:var(--muted); cursor:pointer; background:var(--panel2); }
+  .drop.over, .drop:hover { border-color:var(--accent); color:var(--text); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; margin-top:14px; }
+  label.f { display:block; font-size:12px; color:var(--muted); margin-bottom:5px; }
+  .check { display:flex; align-items:center; gap:8px; margin-top:26px; }
+  .btn { background:var(--accent); color:#fff; border:0; border-radius:10px; padding:12px 22px; font:inherit; font-weight:700; cursor:pointer; margin-top:16px; }
+  .btn:hover { background:var(--accent2); }
+  .btn:disabled { opacity:.5; cursor:not-allowed; }
+  .btn.ghost { background:var(--panel2); color:var(--text); border:1px solid var(--line); margin:0; padding:7px 12px; font-weight:500; font-size:13px; }
+  .btn.ghost:hover { border-color:var(--accent); }
+  h2 { font-size:18px; margin:36px 0 14px; }
+  .task { margin-bottom:14px; }
+  .thead { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .ttitle { font-weight:600; flex:1; min-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .st { font-size:12px; padding:3px 10px; border-radius:99px; border:1px solid var(--line); color:var(--muted); }
+  .st.done { color:var(--ok); border-color:var(--ok); } .st.failed { color:var(--err); border-color:var(--err); }
+  .bar { height:6px; background:var(--panel2); border-radius:99px; overflow:hidden; margin-top:12px; }
+  .bar i { display:block; height:100%; background:linear-gradient(90deg,var(--accent),var(--accent2)); transition:width .5s; }
+  .err { color:var(--err); font-size:13px; margin-top:10px; white-space:pre-wrap; }
+  .clips { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:14px; margin-top:16px; }
+  .clip { background:var(--panel2); border:1px solid var(--line); border-radius:14px; overflow:hidden; display:flex; flex-direction:column; }
+  .clip video { width:100%; aspect-ratio:9/16; background:#000; display:block; }
+  .cbody { padding:12px; display:flex; flex-direction:column; gap:8px; flex:1; }
+  .ctitle { font-weight:600; font-size:14px; line-height:1.3; }
+  .meta { color:var(--muted); font-size:12px; }
+  .score { display:inline-flex; align-items:center; justify-content:center; min-width:42px; height:26px; border-radius:8px; background:var(--accent); color:#fff; font-weight:800; font-size:13px; }
+  .row { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .mini { display:grid; grid-template-columns:1fr 1fr; gap:2px 10px; font-size:11px; color:var(--muted); }
+  details summary { cursor:pointer; color:var(--muted); font-size:12px; }
+  .empty { color:var(--muted); text-align:center; padding:30px; }
+  a.dl { text-decoration:none; display:inline-block; }
+  .acts { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  .acts .btn.ghost { width:100%; padding:7px 6px; font-size:12px; }
+  .acts .wide { grid-column:1 / -1; }
+  .sel { display:flex; align-items:center; gap:6px; font-size:12px; color:var(--muted); cursor:pointer; }
+  .pub { font-size:12px; } .pub a { color:var(--accent2); text-decoration:none; }
+  .tag { font-size:11px; padding:1px 7px; border-radius:99px; border:1px solid var(--line); color:var(--muted); }
+  dialog { background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:16px; padding:20px; width:min(560px,94vw); }
+  dialog::backdrop { background:rgba(0,0,0,.65); }
+  dialog h3 { margin:0 0 12px; font-size:17px; }
+  dialog video { width:100%; max-height:46vh; background:#000; border-radius:10px; aspect-ratio:9/16; object-fit:contain; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px; }
+  .nudge { display:flex; gap:4px; margin-top:6px; }
+  .nudge button { flex:1; background:var(--panel2); border:1px solid var(--line); color:var(--text); border-radius:7px; padding:4px 0; cursor:pointer; font-size:12px; }
+  .nudge button:hover { border-color:var(--accent); }
+  input[type=number], textarea, input[type=datetime-local] { width:100%; background:var(--panel2); border:1px solid var(--line); color:var(--text); border-radius:10px; padding:10px 12px; font:inherit; }
+  textarea { resize:vertical; min-height:80px; }
+  .mrow { display:flex; gap:8px; justify-content:flex-end; margin-top:16px; flex-wrap:wrap; }
+  .mrow .btn { margin-top:0; }
+  .note { font-size:12px; color:var(--muted); margin-top:8px; }
+  .okmsg { color:var(--ok); font-size:13px; margin-top:10px; }
+  #toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--panel); border:1px solid var(--line); padding:10px 16px; border-radius:10px; z-index:99; display:none; max-width:90vw; }
+  .spin::after { content:""; display:inline-block; width:12px; height:12px; margin-left:8px; border:2px solid currentColor; border-top-color:transparent; border-radius:50%; animation:sp .7s linear infinite; vertical-align:-2px; }
+  @keyframes sp { to { transform:rotate(360deg); } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">Clip<b>Forge</b></div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <button class="btn ghost" id="ytbtn" disabled>YouTube…</button>
+      <button class="btn ghost" id="ttbtn" disabled>TikTok…</button>
+      <span class="badge" id="health">verificando…</span>
+    </div>
+  </header>
+
+  <h1>Transforme vídeos longos em clipes verticais.</h1>
+  <p class="sub">Cole um link do YouTube/Twitch/Kick ou envie um arquivo. A IA encontra os melhores momentos, enquadra o rosto em 9:16 e queima legendas palavra por palavra.</p>
+
+  <div class="card">
+    <div class="tabs">
+      <button class="on" data-tab="url">Link</button>
+      <button data-tab="file">Arquivo</button>
+    </div>
+    <div id="pane-url"><input type="text" id="url" placeholder="https://www.youtube.com/watch?v=…"></div>
+    <div id="pane-file" hidden>
+      <div class="drop" id="drop">Arraste um vídeo aqui ou clique para escolher<br><small id="fname"></small></div>
+      <input type="file" id="file" accept="video/*,audio/*" hidden>
+    </div>
+    <div class="grid">
+      <div><label class="f">Nº máximo de clipes</label>
+        <select id="max_clips"><option>3</option><option selected>5</option><option>7</option><option>10</option></select></div>
+      <div><label class="f">Duração</label>
+        <select id="dur"><option value="15,30">15–30 s</option><option value="20,45">20–45 s</option><option value="20,60" selected>20–60 s</option><option value="45,90">45–90 s</option></select></div>
+      <div><label class="f">Estilo da legenda</label>
+        <select id="caption_style"><option value="classic">Clássico (amarelo)</option><option value="bold">Impacto (verde)</option><option value="minimal">Minimalista</option></select></div>
+      <label class="check"><input type="checkbox" id="hook_titles" checked> Título-gancho no início</label>
+    </div>
+    <button class="btn" id="go">Gerar clipes</button>
+    <div class="err" id="formerr"></div>
+  </div>
+
+  <h2>Seus projetos</h2>
+  <div id="tasks"><div class="empty">Nenhum projeto ainda.</div></div>
+</div>
+
+<div id="toast"></div>
+
+<dialog id="editor">
+  <h3>Editar clipe</h3>
+  <video id="ed-video" controls playsinline></video>
+  <div class="two">
+    <div><label class="f">Início (s no vídeo original)</label><input type="number" id="ed-start" step="0.1" min="0">
+      <div class="nudge"><button data-n="start:-2">−2</button><button data-n="start:-0.5">−0.5</button><button data-n="start:0.5">+0.5</button><button data-n="start:2">+2</button></div></div>
+    <div><label class="f">Fim (s no vídeo original)</label><input type="number" id="ed-end" step="0.1" min="0">
+      <div class="nudge"><button data-n="end:-2">−2</button><button data-n="end:-0.5">−0.5</button><button data-n="end:0.5">+0.5</button><button data-n="end:2">+2</button></div></div>
+  </div>
+  <div class="note" id="ed-info"></div>
+  <div class="err" id="ed-err"></div>
+  <div class="mrow">
+    <button class="btn ghost" id="ed-split">✂ Dividir no ponto atual do player</button>
+    <button class="btn" id="ed-apply">Aplicar corte</button>
+    <button class="btn ghost" id="ed-close">Fechar</button>
+  </div>
+</dialog>
+
+<dialog id="tiktok">
+  <h3>Publicar no TikTok</h3>
+  <label class="f">Legenda (máx. 2200)</label><textarea id="tt-title" maxlength="2200"></textarea>
+  <div class="two">
+    <div><label class="f">Como enviar</label>
+      <select id="tt-mode"><option value="inbox">Enviar aos rascunhos do TikTok</option><option value="direct">Postar direto</option></select></div>
+    <div id="tt-privwrap"><label class="f">Visibilidade</label><select id="tt-privacy"></select></div>
+  </div>
+  <div id="tt-direct" hidden>
+    <div class="two">
+      <label class="check" style="margin-top:12px"><input type="checkbox" id="tt-comment"> Permitir comentários</label>
+      <label class="check" style="margin-top:12px"><input type="checkbox" id="tt-duet"> Permitir dueto</label>
+      <label class="check" style="margin-top:0"><input type="checkbox" id="tt-stitch"> Permitir stitch</label>
+    </div>
+    <details style="margin-top:10px"><summary>Este vídeo promove uma marca ou produto?</summary>
+      <label class="check" style="margin-top:8px"><input type="checkbox" id="tt-brand-own"> Minha própria marca ou negócio</label>
+      <label class="check" style="margin-top:6px"><input type="checkbox" id="tt-brand-paid"> Parceria paga (conteúdo de marca; não pode ser privado)</label>
+    </details>
+  </div>
+  <div class="note" id="tt-note"></div>
+  <div class="err" id="tt-err"></div><div class="okmsg" id="tt-ok"></div>
+  <div class="mrow"><button class="btn" id="tt-go">Enviar ao TikTok</button><button class="btn ghost" id="tt-close">Fechar</button></div>
+</dialog>
+
+<dialog id="publish">
+  <h3>Publicar no YouTube</h3>
+  <label class="f">Título (máx. 100)</label><input type="text" id="pb-title" maxlength="100">
+  <label class="f" style="margin-top:12px">Descrição</label><textarea id="pb-desc"></textarea>
+  <div class="two">
+    <div><label class="f">Visibilidade</label>
+      <select id="pb-privacy"><option value="private">Privado</option><option value="unlisted">Não listado</option><option value="public">Público</option></select></div>
+    <div><label class="f">Agendar (opcional)</label><input type="datetime-local" id="pb-when"></div>
+  </div>
+  <div class="note">Clipes de até 3 min recebem #Shorts automaticamente. Com agendamento, o vídeo sobe como privado e o YouTube o publica no horário escolhido.</div>
+  <div class="err" id="pb-err"></div><div class="okmsg" id="pb-ok"></div>
+  <div class="mrow"><button class="btn" id="pb-go">Publicar</button><button class="btn ghost" id="pb-close">Fechar</button></div>
+</dialog>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const STAGES = { queued: "Na fila", downloading: "Baixando vídeo", transcribing: "Transcrevendo áudio",
+  analyzing: "IA escolhendo os melhores momentos", rendering: "Renderizando clipes", done: "Concluído", failed: "Falhou" };
+let mode = "url", chosen = null;
+const selected = new Set();
+const state = new Map();   // id -> task
+const streams = new Map(); // id -> EventSource
+
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
+  mode = b.dataset.tab;
+  document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
+  $("#pane-url").hidden = mode !== "url"; $("#pane-file").hidden = mode !== "file";
+});
+const drop = $("#drop"), fileIn = $("#file");
+drop.onclick = () => fileIn.click();
+fileIn.onchange = () => pick(fileIn.files[0]);
+["dragover", "dragenter"].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", ev => pick(ev.dataTransfer.files[0]));
+function pick(f) { chosen = f || null; $("#fname").textContent = f ? f.name : ""; }
+
+fetch("/api/health").then(r => r.json()).then(h => {
+  const el = $("#health");
+  const bad = !h.ffmpeg || !h.transcription_configured;
+  el.textContent = bad ? "configuração incompleta" : h.llm;
+  el.classList.toggle("warn", bad);
+  el.title = bad ? "Verifique ffmpeg e a chave de transcrição no .env" : "";
+}).catch(() => { $("#health").textContent = "offline"; $("#health").classList.add("warn"); });
+
+$("#go").onclick = async () => {
+  const err = $("#formerr"); err.textContent = "";
+  const fd = new FormData();
+  if (mode === "url") {
+    const u = $("#url").value.trim();
+    if (!u) { err.textContent = "Cole um link primeiro."; return; }
+    fd.append("url", u);
+  } else {
+    if (!chosen) { err.textContent = "Escolha um arquivo."; return; }
+    fd.append("file", chosen);
+  }
+  const [mn, mx] = $("#dur").value.split(",");
+  fd.append("max_clips", $("#max_clips").value); fd.append("min_seconds", mn); fd.append("max_seconds", mx);
+  fd.append("caption_style", $("#caption_style").value); fd.append("hook_titles", $("#hook_titles").checked);
+  const btn = $("#go"); btn.disabled = true; btn.textContent = "Enviando…";
+  try {
+    const r = await fetch("/api/tasks", { method: "POST", body: fd });
+    if (!r.ok) throw new Error((await r.json()).detail || r.statusText);
+    const t = await r.json();
+    $("#url").value = ""; pick(null);
+    upsert(t); watch(t.id);
+  } catch (e) { err.textContent = e.message; }
+  finally { btn.disabled = false; btn.textContent = "Gerar clipes"; }
+};
+
+function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+function fmt(s) { s = Math.round(s); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
+
+const PRIV = { private: "privado", unlisted: "não listado", public: "público" };
+function clipHtml(c) {
+  const sc = c.scores || {};
+  const TTP = { inbox: "enviado aos rascunhos", SELF_ONLY: "privado", PUBLIC_TO_EVERYONE: "público", MUTUAL_FOLLOW_FRIENDS: "amigos", FOLLOWER_OF_CREATOR: "seguidores" };
+  const pubs = (c.publications || []).map(p => p.platform === "tiktok"
+    ? `<div class="pub">♪ TikTok · ${TTP[p.privacy] || esc(p.privacy)}</div>`
+    : `<div class="pub">▶ <a href="${esc(p.url)}" target="_blank" rel="noopener">YouTube</a> · ${PRIV[p.privacy] || p.privacy}${p.publish_at ? " · agendado " + new Date(p.publish_at).toLocaleString() : ""}</div>`).join("");
+  return `<div class="clip" data-clip="${c.id}">
+    <video controls preload="none" poster="${c.thumb_url}" src="${c.video_url}"></video>
+    <div class="cbody">
+      <div class="row"><span class="score" title="Nota de viralidade">${Math.round(c.score)}</span>
+        <label class="sel"><input type="checkbox" data-sel="${c.id}" ${selected.has(c.id) ? "checked" : ""}> juntar</label></div>
+      <div class="meta">${c.merged ? '<span class="tag">unido</span> ' : ""}${fmt(c.start)} → ${fmt(c.end)} · ${Math.round(c.end - c.start)}s</div>
+      <div class="ctitle">${esc(c.title)}</div>
+      <div class="mini"><span>Gancho ${Math.round(sc.hook || 0)}</span><span>Engaj. ${Math.round(sc.engagement || 0)}</span>
+        <span>Valor ${Math.round(sc.value || 0)}</span><span>Compart. ${Math.round(sc.shareability || 0)}</span></div>
+      ${c.reason ? `<details><summary>Por que este trecho?</summary><div class="meta" style="margin-top:6px">${esc(c.reason)}</div></details>` : ""}
+      ${pubs}
+      <div class="acts">
+        ${c.merged ? "" : `<button class="btn ghost" data-edit="${c.id}">✂ Editar</button>`}
+        <button class="btn ghost" data-pub="${c.id}">▶ YouTube</button>
+        <button class="btn ghost" data-tt="${c.id}">♪ TikTok</button>
+        <a class="dl" href="${c.download_url}"><button class="btn ghost">⬇ Baixar</button></a>
+        <button class="btn ghost" data-rm="${c.id}">✕ Excluir</button>
+      </div>
+    </div></div>`;
+}
+
+function taskHtml(t) {
+  const running = t.status === "queued" || t.status === "processing";
+  return `<div class="card task" id="t-${t.id}">
+    <div class="thead">
+      <div class="ttitle" title="${esc(t.title)}">${esc(t.title || t.source_url)}</div>
+      <span class="st ${t.status}">${STAGES[t.stage] || t.status}${running ? " · " + t.progress + "%" : ""}</span>
+      <button class="btn ghost" data-merge="${t.id}" hidden>Juntar selecionados</button>
+      <button class="btn ghost" data-del="${t.id}">Excluir</button>
+    </div>
+    ${running ? `<div class="bar"><i style="width:${t.progress}%"></i></div>` : ""}
+    ${t.error ? `<div class="err">${esc(t.error)}</div>` : ""}
+    ${t.options && t.options.mode === "audio" ? '<div class="note">Sem fala detectada: os clipes foram escolhidos pela energia do áudio e pelos cortes de cena, sem legenda.</div>' : ""}
+    ${(t.clips && t.clips.length) ? `<div class="clips">${t.clips.map(clipHtml).join("")}</div>` : ""}
+  </div>`;
+}
+
+function render() {
+  const box = $("#tasks");
+  const list = [...state.values()].sort((a, b) => b.created_at - a.created_at);
+  if (!list.length) { box.innerHTML = '<div class="empty">Nenhum projeto ainda.</div>'; return; }
+  box.querySelectorAll(':scope > .empty').forEach(e => e.remove());
+  // preserva vídeos em reprodução: só re-renderiza o cartão se o conteúdo mudou
+  const ids = new Set(list.map(t => t.id));
+  box.querySelectorAll(".task").forEach(el => { if (!ids.has(el.id.slice(2))) el.remove(); });
+  let prev = null;
+  list.forEach(t => {
+    const sig = JSON.stringify([t.status, t.stage, t.progress, t.error, t.title, (t.clips || []).map(c => [c.id, c.video_url, (c.publications || []).length])]);
+    let el = $("#t-" + t.id);
+    if (!el || el.dataset.sig !== sig) {
+      const tmp = document.createElement("div"); tmp.innerHTML = taskHtml(t);
+      const n = tmp.firstElementChild; n.dataset.sig = sig;
+      el ? el.replaceWith(n) : box.appendChild(n); el = n;
+    }
+    box.insertBefore(el, prev ? prev.nextSibling : box.firstChild); prev = el;
+  });
+  refreshMerge();
+}
+function upsert(t) { state.set(t.id, { clips: [], ...state.get(t.id), ...t }); render(); }
+
+function watch(id) {
+  if (streams.has(id)) return;
+  const es = new EventSource(`/api/tasks/${id}/events`);
+  es.onmessage = e => { const t = JSON.parse(e.data); upsert(t); if (t.status === "done" || t.status === "failed") { es.close(); streams.delete(id); } };
+  es.addEventListener("gone", () => { es.close(); streams.delete(id); state.delete(id); render(); });
+  es.onerror = () => { es.close(); streams.delete(id); setTimeout(() => state.get(id) && ["queued", "processing"].includes(state.get(id).status) && watch(id), 3000); };
+  streams.set(id, es);
+}
+
+$("#tasks").addEventListener("click", async e => {
+  const id = e.target.dataset.del; if (!id) return;
+  if (!confirm("Excluir este projeto e seus clipes?")) return;
+  await fetch("/api/tasks/" + id, { method: "DELETE" });
+  streams.get(id)?.close(); streams.delete(id); state.delete(id);
+  $("#t-" + id)?.remove(); render();
+});
+
+
+// ------------------------------------------------------------------ utilidades
+async function api(path, opts = {}) {
+  const r = await fetch(path, opts);
+  let j = null; try { j = await r.json(); } catch {}
+  if (!r.ok) throw new Error((j && j.detail) || r.statusText);
+  return j;
+}
+const post = (path, body) => api(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
+function toast(msg, ms = 4500) { const t = $("#toast"); t.textContent = msg; t.style.display = "block"; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = "none", ms); }
+function findClip(id) { for (const t of state.values()) { const c = (t.clips || []).find(x => x.id === id); if (c) return c; } }
+function busy(btn, on, label) { btn.disabled = on; if (label) { btn.dataset.l ??= btn.textContent; btn.textContent = on ? label : btn.dataset.l; } btn.classList.toggle("spin", on); }
+
+// ---------------------------------------------------------------- selecionar e juntar
+function refreshMerge() {
+  document.querySelectorAll("[data-merge]").forEach(b => {
+    const card = b.closest(".task");
+    const n = [...card.querySelectorAll("[data-sel]")].filter(x => selected.has(x.dataset.sel)).length;
+    b.hidden = n < 2; b.textContent = `Juntar selecionados (${n})`;
+  });
+}
+
+// -------------------------------------------------------------------------- YouTube
+let yt = { configured: false, connected: false };
+async function loadYT() {
+  try { yt = await api("/api/youtube/status"); } catch { return; }
+  const b = $("#ytbtn"); b.disabled = false;
+  if (!yt.configured) { b.textContent = "YouTube: não configurado"; b.title = "Defina GOOGLE_CLIENT_ID e GOOGLE_CLIENT_SECRET no .env"; b.disabled = true; }
+  else if (!yt.connected) { b.textContent = "Conectar YouTube"; b.title = ""; }
+  else { b.textContent = "YouTube: " + (yt.channel || "conectado") + " ✕"; b.title = "Clique para desconectar"; }
+}
+$("#ytbtn").onclick = async () => {
+  if (!yt.configured) return;
+  if (!yt.connected) { location.href = "/api/youtube/connect"; return; }
+  if (!confirm("Desconectar sua conta do YouTube?")) return;
+  await post("/api/youtube/disconnect"); await loadYT(); toast("YouTube desconectado.");
+};
+(() => {
+  const q = new URLSearchParams(location.search);
+  if (q.get("youtube")) {
+    toast(q.get("youtube") === "connected" ? "YouTube conectado com sucesso." : "Falha ao conectar o YouTube: " + (q.get("msg") || ""), 7000);
+    history.replaceState(null, "", "/");
+  }
+  loadYT();
+})();
+
+const pubDlg = $("#publish"); let pubClip = null;
+function openPublish(id) {
+  const c = findClip(id); if (!c) return;
+  if (!yt.connected) { toast(yt.configured ? "Conecte sua conta do YouTube primeiro (botão no topo)." : "Configure as credenciais do Google no .env para publicar."); return; }
+  pubClip = c; $("#pb-title").value = (c.title || "").slice(0, 100); $("#pb-desc").value = c.hook || "";
+  $("#pb-privacy").value = "private"; $("#pb-when").value = ""; $("#pb-err").textContent = ""; $("#pb-ok").innerHTML = "";
+  pubDlg.showModal();
+}
+$("#pb-close").onclick = () => pubDlg.close();
+$("#pb-go").onclick = async () => {
+  const btn = $("#pb-go"); $("#pb-err").textContent = ""; $("#pb-ok").innerHTML = "";
+  const when = $("#pb-when").value;
+  if (when && new Date(when) <= new Date(Date.now() + 60000)) { $("#pb-err").textContent = "Escolha um horário futuro."; return; }
+  busy(btn, true, "Enviando…");
+  try {
+    const t = await post(`/api/clips/${pubClip.id}/publish/youtube`, {
+      title: $("#pb-title").value, description: $("#pb-desc").value, privacy: $("#pb-privacy").value,
+      publish_at: when ? new Date(when).toISOString() : null });
+    upsert(t);
+    const p = (t.clips.find(x => x.id === pubClip.id).publications || []).slice(-1)[0];
+    $("#pb-ok").innerHTML = `Enviado! <a href="${esc(p.url)}" target="_blank" rel="noopener" style="color:var(--accent2)">Abrir no YouTube</a>`;
+  } catch (e) { $("#pb-err").textContent = e.message; }
+  finally { busy(btn, false, "x"); }
+};
+
+// ------------------------------------------------------------------ editor de cortes
+const edDlg = $("#editor"); let edClip = null;
+function loadEditor(c) {
+  edClip = c; const v = $("#ed-video"); v.poster = c.thumb_url; v.src = c.video_url; v.load();
+  $("#ed-start").value = c.start.toFixed(1); $("#ed-end").value = c.end.toFixed(1);
+  $("#ed-info").textContent = `Duração atual: ${(c.end - c.start).toFixed(1)}s · mín. 3s, máx. 180s. O player mostra o recorte atual; ao ampliar os limites, aplique o corte para ver o resultado.`;
+}
+function openEditor(id) { const c = findClip(id); if (!c) return; $("#ed-err").textContent = ""; loadEditor(c); edDlg.showModal(); }
+$("#ed-close").onclick = () => { $("#ed-video").pause(); edDlg.close(); };
+edDlg.addEventListener("click", e => { const n = e.target.dataset.n; if (!n) return; const [f, d] = n.split(":"); const el = $("#ed-" + f); el.value = (parseFloat(el.value || 0) + parseFloat(d)).toFixed(1); });
+async function editCall(btn, label, fn) {
+  $("#ed-err").textContent = ""; busy(btn, true, label); $("#ed-split").disabled = $("#ed-apply").disabled = true;
+  try { await fn(); } catch (e) { $("#ed-err").textContent = e.message; }
+  finally { busy(btn, false, "x"); $("#ed-split").disabled = $("#ed-apply").disabled = false; }
+}
+$("#ed-apply").onclick = e => editCall(e.currentTarget, "Renderizando…", async () => {
+  const t = await post(`/api/clips/${edClip.id}/trim`, { start: parseFloat($("#ed-start").value), end: parseFloat($("#ed-end").value) });
+  upsert(t); loadEditor(findClip(edClip.id)); toast("Corte aplicado.");
+});
+$("#ed-split").onclick = e => editCall(e.currentTarget, "Dividindo…", async () => {
+  const at = edClip.start + $("#ed-video").currentTime;
+  const t = await post(`/api/clips/${edClip.id}/split`, { at });
+  upsert(t); $("#ed-video").pause(); edDlg.close(); toast("Clipe dividido em dois.");
+});
+
+// -------------------------------------------------------------------------- TikTok
+let tt = { configured: false, connected: false };
+async function loadTT() {
+  try { tt = await api("/api/tiktok/status"); } catch { return; }
+  const b = $("#ttbtn"); b.disabled = false;
+  if (!tt.configured) { b.textContent = "TikTok: não configurado"; b.title = "Defina TIKTOK_CLIENT_KEY e TIKTOK_CLIENT_SECRET no .env"; b.disabled = true; }
+  else if (!tt.connected) { b.textContent = "Conectar TikTok"; b.title = ""; }
+  else { b.textContent = "TikTok: " + (tt.nickname || "conectado") + " ✕"; b.title = "Clique para desconectar"; }
+}
+$("#ttbtn").onclick = async () => {
+  if (!tt.configured) return;
+  if (!tt.connected) { location.href = "/api/tiktok/connect"; return; }
+  if (!confirm("Desconectar sua conta do TikTok?")) return;
+  await post("/api/tiktok/disconnect"); await loadTT(); toast("TikTok desconectado.");
+};
+(() => {
+  const q = new URLSearchParams(location.search);
+  if (q.get("tiktok")) {
+    toast(q.get("tiktok") === "connected" ? "TikTok conectado com sucesso." : "Falha ao conectar o TikTok: " + (q.get("msg") || ""), 8000);
+    history.replaceState(null, "", "/");
+  }
+  loadTT();
+})();
+
+const ttDlg = $("#tiktok"); let ttClip = null, ttInfo = null;
+const PRIVPT = { PUBLIC_TO_EVERYONE: "Público", MUTUAL_FOLLOW_FRIENDS: "Amigos (seguem-se mutuamente)", FOLLOWER_OF_CREATOR: "Seguidores", SELF_ONLY: "Só eu (privado)" };
+function ttSync() {
+  const direct = $("#tt-mode").value === "direct";
+  $("#tt-privwrap").hidden = !direct; $("#tt-direct").hidden = !direct;
+  $("#tt-note").textContent = direct
+    ? "Postagem direta: se o app do TikTok ainda não foi auditado, o TikTok só aceita visibilidade 'Só eu' e contas privadas. Ao clicar em Enviar, você autoriza o envio do vídeo ao TikTok."
+    : "O vídeo vai para os rascunhos do app do TikTok, e você revisa e publica por lá (o rascunho expira em cerca de 24 h). Ao clicar em Enviar, você autoriza o envio do vídeo ao TikTok.";
+}
+$("#tt-mode").onchange = ttSync;
+async function openTikTok(id) {
+  const c = findClip(id); if (!c) return;
+  if (!tt.connected) { toast(tt.configured ? "Conecte sua conta do TikTok primeiro (botão no topo)." : "Configure as credenciais do TikTok no .env para publicar."); return; }
+  ttClip = c; $("#tt-title").value = (c.title || "") + (c.hook ? "\n" + c.hook : ""); $("#tt-mode").value = "inbox";
+  $("#tt-err").textContent = ""; $("#tt-ok").textContent = ""; ["#tt-comment", "#tt-duet", "#tt-stitch", "#tt-brand-own", "#tt-brand-paid"].forEach(x => $(x).checked = false);
+  ttSync(); ttDlg.showModal();
+  try {
+    ttInfo = await api("/api/tiktok/creator");
+    $("#tt-privacy").innerHTML = (ttInfo.privacy_level_options || []).map(o => `<option value="${o}">${PRIVPT[o] || o}</option>`).join("");
+    if ((ttInfo.privacy_level_options || []).includes("SELF_ONLY")) $("#tt-privacy").value = "SELF_ONLY";
+    $("#tt-comment").disabled = ttInfo.comment_disabled; $("#tt-duet").disabled = ttInfo.duet_disabled; $("#tt-stitch").disabled = ttInfo.stitch_disabled;
+  } catch (e) { $("#tt-err").textContent = e.message; }
+}
+$("#tt-close").onclick = () => ttDlg.close();
+$("#tt-go").onclick = async () => {
+  const btn = $("#tt-go"); $("#tt-err").textContent = ""; $("#tt-ok").textContent = "";
+  busy(btn, true, "Enviando…");
+  try {
+    const t = await post(`/api/clips/${ttClip.id}/publish/tiktok`, {
+      title: $("#tt-title").value, mode: $("#tt-mode").value, privacy: $("#tt-privacy").value || "SELF_ONLY",
+      allow_comment: $("#tt-comment").checked, allow_duet: $("#tt-duet").checked, allow_stitch: $("#tt-stitch").checked,
+      brand_organic: $("#tt-brand-own").checked, brand_content: $("#tt-brand-paid").checked });
+    upsert(t);
+    $("#tt-ok").textContent = "Solicitação recebida. O ClipForge está enviando o vídeo ao TikTok; você pode continuar usando o aplicativo.";
+    // A publicação é acompanhada no servidor; a tela consulta o registro sem bloquear o envio.
+    const taskId = t.id;
+    const clipId = ttClip.id;
+    const started = Date.now();
+    const terminal = ["PUBLISH_COMPLETE", "SEND_TO_USER_INBOX", "FAILED"];
+    while (Date.now() - started < 30 * 60 * 1000) {
+      await new Promise(resolve => setTimeout(resolve, 3000));
+      const fresh = await api("/api/tasks/" + taskId);
+      upsert(fresh);
+      const clip = (fresh.clips || []).find(x => x.id === clipId);
+      const pub = (clip?.publications || []).filter(x => x.platform === "tiktok").slice(-1)[0];
+      if (!pub) continue;
+      if (pub.status === "FAILED") {
+        $("#tt-err").textContent = "Falha na publicação: " + (pub.error || "motivo não informado");
+        $("#tt-ok").textContent = "";
+        break;
+      }
+      if (pub.status === "SEND_TO_USER_INBOX") {
+        $("#tt-ok").textContent = "O TikTok confirmou o envio para sua caixa de entrada. Abra o app para revisar e finalizar a publicação.";
+        break;
+      }
+      if (pub.status === "PUBLISH_COMPLETE") {
+        $("#tt-ok").textContent = "O TikTok confirmou que o vídeo foi publicado!";
+        break;
+      }
+      $("#tt-ok").textContent = "TikTok: " + (pub.status || "PROCESSANDO") + ". Aguardando confirmação…";
+    }
+  } catch (e) { $("#tt-err").textContent = e.message; }
+  finally { busy(btn, false, "x"); }
+};
+
+// ---------------------------------------------------------------- delegação de cliques
+$("#tasks").addEventListener("change", e => {
+  const id = e.target.dataset.sel; if (!id) return;
+  e.target.checked ? selected.add(id) : selected.delete(id); refreshMerge();
+});
+$("#tasks").addEventListener("click", async e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.edit) openEditor(b.dataset.edit);
+  else if (b.dataset.pub) openPublish(b.dataset.pub);
+  else if (b.dataset.tt) openTikTok(b.dataset.tt);
+  else if (b.dataset.rm) {
+    if (!confirm("Excluir este clipe?")) return;
+    try { selected.delete(b.dataset.rm); upsert(await api("/api/clips/" + b.dataset.rm, { method: "DELETE" })); }
+    catch (err) { toast(err.message); }
+  } else if (b.dataset.merge) {
+    const tid = b.dataset.merge, ids = [...selected].filter(id => (state.get(tid).clips || []).some(c => c.id === id));
+    busy(b, true, "Unindo…");
+    try { const t = await post(`/api/tasks/${tid}/merge`, { clip_ids: ids }); ids.forEach(i => selected.delete(i)); upsert(t); toast("Clipes unidos."); }
+    catch (err) { toast(err.message); }
+    finally { busy(b, false); refreshMerge(); }
+  }
+});
+
+(async () => {
+  const list = await (await fetch("/api/tasks")).json();
+  for (const t of list) {
+    const full = await (await fetch("/api/tasks/" + t.id)).json();
+    upsert(full);
+    if (full.status === "queued" || full.status === "processing") watch(full.id);
+  }
+})();
+</script>
+</body>
+</html>
