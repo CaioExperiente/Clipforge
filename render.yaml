@@ -11,16 +11,20 @@ services:
         value: assemblyai
       - key: ASSEMBLY_AI_API_KEY
         sync: false
+      - key: TRANSCRIPTION_LANGUAGE
+        sync: false
       - key: LLM_PROVIDER
-        value: anthropic
+        sync: false
       - key: LLM_MODEL
-        value: claude-sonnet-4-6
-      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: LLM_FALLBACK_MODEL
         sync: false
       - key: OPENAI_API_KEY
         sync: false
       - key: OPENAI_BASE_URL
-        value: https://api.openai.com/v1
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
       - key: PUBLIC_URL
         sync: false
       - key: GOOGLE_CLIENT_ID
@@ -30,4 +34,6 @@ services:
       - key: TIKTOK_CLIENT_KEY
         sync: false
       - key: TIKTOK_CLIENT_SECRET
+        sync: false
+      - key: TIKTOK_SCOPES
         sync: false
