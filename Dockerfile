@@ -6,7 +6,9 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY app app
 COPY static static
-ENV DATA_DIR=/data
+ENV DATA_DIR=/data \
+    HOME=/tmp \
+    XDG_CACHE_HOME=/tmp/.cache
 RUN mkdir -p /data && chmod 777 /data
 VOLUME /data
 EXPOSE 8000

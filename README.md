@@ -1,3 +1,12 @@
+---
+title: ClipForge
+emoji: 🎬
+colorFrom: blue
+colorTo: purple
+sdk: docker
+app_port: 8000
+---
+
 # ClipForge
 
 Clone enxuto do [SupoClip](https://github.com/FujiwaraChoki/supoclip): transforma vídeos longos
